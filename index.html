@@ -117,6 +117,8 @@ const dt=i=>new Date(i*DAY);                       // usar getUTC*
 const wd=i=>(dt(i).getUTCDay()+6)%7;               // 0=lunes
 const fmt=i=>{const d=dt(i);return d.getUTCDate()+' '+MESES[d.getUTCMonth()].slice(0,3)};
 const fmtL=i=>{const d=dt(i);return d.getUTCDate()+' '+MESES[d.getUTCMonth()]+' '+d.getUTCFullYear()};
+// numero escrito por una persona: acepta 1,5 / 1.5 / -10 / menos tipografico; vacio o texto -> NaN
+const num=v=>{v=String(v==null?'':v).trim().replace('−','-').replace(',','.');return /^-?(\d+\.?\d*|\.\d+)$/.test(v)?parseFloat(v):NaN};
 const iso=i=>i==null?'':dt(i).toISOString().slice(0,10);
 const uidx=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);return idx(y,m-1,d)};
 const r1=x=>(Math.round(x*10)/10).toString().replace('.',',');
@@ -193,7 +195,7 @@ function simular(hasta){
       if(E!=null&&d>=E-r.vuelta){fase='V';rem=Math.max(1,E-d)}           // embarque marcado: empieza la inactividad previa
       else if(a.inact!=null&&!inactUsada&&d>=a.inact){inactUsada=true;fase='N'}   // "desde este dia entro en inactividad" (hasta el proximo embarque)
       else if(saldo-reserva<1-TOL&&!(deuda&&E!=null)){                               // vacaciones agotadas
-        if(E!=null&&E-d>r.vuelta)fase='N';                                   // inactividad en casa hasta los dias de viaje previos
+        if((E==null&&!deuda)||(E!=null&&E-d>r.vuelta))fase='N';                                   // inactividad en casa hasta los dias de viaje previos
         else{fase='V';rem=(E!=null&&E>d)?E-d:r.vuelta}}
     }else if(fase==='N'&&E!=null&&d>=E-r.vuelta){fase='V';rem=Math.max(1,E-d)}
     if(fase==='T'&&!prevAb)pcount++;
@@ -453,14 +455,15 @@ function vAjuste(){
    <label>Estoy</label>
    <div class="seg" id="sg1">${[['T','Trabajando'],['R','Descansando'],['N','Inactividad']].map(([k,n])=>btn(k,n,'e')).join('')}</div>
    <label>A partir del día</label><input type="date" id="f" value="${iso(a.idx)}">
-   <label>Días de vacaciones ese día</label><input type="number" id="s" step="0.1" value="${a.saldo==null?'':r1(a.saldo).replace(',','.')}" inputmode="decimal">
+   <label>Días de vacaciones ese día</label><input type="text" id="s" autocomplete="off" value="${a.saldo==null?'':r1(a.saldo)}">
+   <div class="mu" style="margin-top:4px">Si debes días, se escriben en negativo (por ejemplo, -10).</div>
    <div id="wft"><label>Fecha de desembarque, si la sabes</label><input type="date" id="ft" value="${iso(a.finT)}"></div>
    <div id="wfi"><label>Paso a inactividad el día (si lo sabes)</label><input type="date" id="fi" value="${iso(a.inact)}"><div class="mu" style="margin-top:4px">Desde ese día de descanso estás en inactividad hasta que marques tu próximo embarque en el calendario.</div></div>
    <div id="wfe"><label>Fecha de embarque, si la sabes</label><input type="date" id="fe" value="${iso(a.emb)}"></div>
    <button class="full" id="g">Calcular calendario</button></div>
    ${S.anchor?`<div class="card"><h2>Corregir vacaciones</h2>
    <div class="mu">Saldo de hoy: <b>${hx&&hx.saldo!=null?r1(hx.saldo):'—'}</b> días</div>
-   <label>Días a sumar o restar</label><input type="number" id="ad" step="0.1" min="0" inputmode="decimal">
+   <label>Días a sumar o restar</label><input type="text" id="ad" autocomplete="off" inputmode="decimal">
    <div class="row2"><button class="sec" id="rs" style="margin-top:12px">Restar</button><button id="sm" style="margin-top:12px">Sumar</button></div></div>`:''}`;
   bindGuia();
   const pinta=()=>{
@@ -470,7 +473,7 @@ function vAjuste(){
     $('#wfe').style.display=est==='R'||est==='N'?'block':'none'};   // descansando o inactividad: se pregunta el embarque
   app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{est=b.dataset.e;pinta()});
   pinta();
-  const ajustar=signo=>{const v=Math.abs(+$('#ad').value);if(!(v>0))return alert('Escribe cuántos días.');
+  const ajustar=signo=>{const v=Math.abs(num($('#ad').value));if(!(v>0))return alert('Escribe cuántos días (se admiten decimales con coma o con punto).');
     S.anchor.saldo=Math.round((S.anchor.saldo+signo*v)*10000)/10000;   // se corrige el saldo de partida
     save();cache=null;render();toast(signo>0?'Días sumados':'Días restados')};
   if(S.anchor){$('#sm').onclick=()=>ajustar(1);$('#rs').onclick=()=>ajustar(-1)}
@@ -478,8 +481,8 @@ function vAjuste(){
     if(!$('#r').value)return alert('Elige tu régimen.');
     if(!est)return alert('Indica si estás trabajando, descansando o en inactividad.');
     const f=uidx($('#f').value); if(f==null)return alert('Elige a partir de qué día.');
-    if($('#s').value.trim()===''||isNaN(+$('#s').value))return alert('Indica los días de vacaciones que tenías ese día (si no tenías, pon 0).');
-    S.anchor={reg:+$('#r').value,estado:est,lleva:0,saldo:+$('#s').value,idx:f,
+    if(isNaN(num($('#s').value)))return alert('Indica los días de vacaciones que tenías ese día (si no tenías, pon 0; si debes días, en negativo). Puedes usar coma o punto para los decimales.');
+    S.anchor={reg:+$('#r').value,estado:est,lleva:0,saldo:num($('#s').value),idx:f,
       finT:est==='T'?uidx($('#ft').value):null,emb:est==='T'?null:uidx($('#fe').value),inact:est==='N'?null:uidx($('#fi').value)};
     if(!save())return;
     cache=null;mes=null;sel=null;tab='cal';render();toast('Calendario calculado');
@@ -544,7 +547,7 @@ function formReg(){
    <label>Los días de viaje cuentan como</label>
    <select id="vj"><option value="">Elige</option><option value="I">Inactividad: no genera ni consume</option><option value="T">Trabajo: genera vacaciones</option><option value="R">Descanso: consume 1 día</option></select>
    <label>Si se acaban los días de descanso en casa</label>
-   <select id="mo"><option value="">Elige</option><option value="inact">Paso a inactividad y embarco</option><option value="deuda">Sigo en casa y debo días de trabajo</option></select>
+   <select id="mo"><option value="">Elige</option><option value="inact">Sigo en casa en inactividad hasta el próximo embarque</option><option value="deuda">Sigo en casa y debo días de trabajo</option></select>
    <button class="full" id="ok">Guardar</button>
    <button class="full sec" id="ca">Cancelar</button>
    ${e.id?'<button class="full del" id="rm">Eliminar régimen</button>':''}</div>`;
