@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3a52">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mis vacaciones">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Mis vacaciones</title>
+<style>
+:root{--bg:#eef1f4;--card:#fff;--tx:#16222d;--mu:#5d6a77;--pr:#1f3a52;--bd:#d5dbe1;--ok:#3d7a53;--bad:#a9382e;
+--T:#4a7c59;--Tt:#fff;--I:#c4cad1;--It:#16222d;--R:#b4473c;--Rt:#fff;--V:#dcae3c;--Vt:#16222d;
+--serif:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);
+padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+header{background:var(--pr);color:#fff;padding:calc(13px + env(safe-area-inset-top)) 16px 12px;font-weight:700;font-size:17px;letter-spacing:.02em;display:flex;align-items:baseline;justify-content:space-between}
+header small{font:600 11px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#aebdcc}
+main{padding:12px;max-width:560px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:16px;margin-bottom:12px}
+h2{margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid var(--bd);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
+label{display:block;font-size:13px;font-weight:600;color:var(--tx);margin:14px 0 5px}
+input,select,button{font:inherit}
+input[type=text],input[type=number],input[type=date],select{width:100%;padding:10px 11px;border:1px solid #c3cad2;border-radius:5px;background:#fff;color:var(--tx)}
+input:focus,select:focus{outline:2px solid var(--pr);outline-offset:-1px}
+button{border:1px solid var(--pr);border-radius:5px;padding:10px 14px;background:var(--pr);color:#fff;font-weight:600}
+button.sec{background:transparent;color:var(--pr);border-color:#c3cad2}
+button.del{background:transparent;color:var(--bad);border-color:#e0bcb7}
+button.full{width:100%;margin-top:12px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom);z-index:40}
+nav button{flex:1;background:none;border:0;color:var(--mu);border-radius:0;padding:16px 2px 14px;font-size:12px;font-weight:600;letter-spacing:.04em}
+nav button.on{color:var(--tx);box-shadow:inset 0 3px 0 var(--pr)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1;background:transparent;color:var(--pr);border-color:#c3cad2}.seg button.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+.week{display:flex;gap:5px}.week button{flex:1;padding:12px 0;border:0}
+.week button.sn{background:transparent;color:var(--mu);border:1px solid var(--bd)}
+.week button.s1{background:var(--T);color:var(--Tt)}.week button.s0{background:var(--I);color:var(--It)}.week button.s2{background:var(--R);color:var(--Rt)}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-h button{width:42px;padding:7px 0;font-size:18px;line-height:1}.cal-h b{font-size:18px;font-weight:700;text-transform:capitalize}
+.hoy-b{border-left:6px solid var(--c,var(--bd))}
+.hoy-b .lbl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.hoy-b .est{font-size:28px;font-weight:700;line-height:1.15;margin:4px 0 6px}
+.hoy-b .mu b{font-size:17px;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:3px 9px;border-radius:3px;font-weight:600;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dw{text-align:center;font-size:11px;color:var(--mu);font-weight:700;letter-spacing:.06em;padding-bottom:4px}
+.d{aspect-ratio:1/1.08;border-radius:3px;display:flex;flex-direction:column;justify-content:space-between;padding:4px 5px;
+ font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;background:#e4e8ec;color:#98a2ad;position:relative;overflow:hidden;line-height:1.1}
+.d.T{background:var(--T);color:var(--Tt)}.d.I{background:var(--I);color:var(--It);background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.4) 0 2px,transparent 2px 7px)}.d.R{background:var(--R);color:var(--Rt)}.d.V{background:var(--V);color:var(--Vt);background-image:radial-gradient(rgba(22,34,45,.28) 1px,transparent 1.3px);background-size:6px 6px}
+.d .mk{position:absolute;right:4px;top:2px;font-size:12px;line-height:1}
+.d .ev{position:absolute;left:4px;bottom:2px;font-size:8px;opacity:.85}
+.d .mn{position:absolute;right:4px;bottom:4px;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.75}
+.d.hoy:after{content:"";position:absolute;inset:0;border-radius:3px;box-shadow:inset 0 0 0 2px var(--tx);pointer-events:none}
+.d.sel{outline:2px solid var(--tx);outline-offset:1px;z-index:2}
+.vtog{margin-bottom:12px}.vtog button{padding:8px 0}
+.six{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}.six>div>b{display:block;font-size:13px;text-transform:capitalize;margin-bottom:4px}
+.six .grid{gap:2px}.six .dw{font-size:9px;padding-bottom:1px}
+.d.mini{aspect-ratio:1;padding:0;align-items:center;justify-content:center;flex-direction:row;font-size:10px;font-weight:600;border-radius:2px}
+.d.mini.sh{background:transparent}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mu);margin-top:12px}
+.leg i.lgI{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.4) 0 2px,transparent 2px 5px)}.leg i.lgV{background-image:radial-gradient(rgba(22,34,45,.3) 1px,transparent 1.3px);background-size:5px 5px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.big{font-size:26px;font-weight:700}.mu{color:var(--mu);font-size:13px}
+.blk{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--bd);align-items:center}.blk:first-of-type{border-top:0}
+.dot{width:4px;align-self:stretch;border-radius:2px;flex:none}
+.reg{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{background:#fbf3df;border:1px solid #e8d7a6;border-radius:5px;padding:10px;font-size:14px;margin-bottom:10px}
+.sm{padding:6px 10px;font-size:13px}
+.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--tx);color:#fff;padding:9px 16px;border-radius:5px;font-size:14px;z-index:60}
+/* globito */
+.bub{position:absolute;z-index:50;background:var(--card);border-radius:6px;box-shadow:0 8px 28px rgba(22,34,45,.22);padding:14px;border:1px solid var(--bd)}
+.bub:before{content:"";position:absolute;width:12px;height:12px;background:var(--card);transform:rotate(45deg);left:var(--ax,50%);margin-left:-6px;top:-7px;border:1px solid var(--bd);border-right:0;border-bottom:0}
+.bub.up:before{top:auto;bottom:-7px;border:1px solid var(--bd);border-left:0;border-top:0}
+.bf{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);padding-right:30px}
+.bs{display:flex;align-items:center;gap:12px;margin-top:10px}.bs b{font-size:34px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+.bs.pos b{color:var(--ok)}.bs.neg b{color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips u{text-decoration:none;font-size:12px;font-weight:600;padding:2px 8px;border-radius:3px;border:1px solid var(--bd);color:var(--tx)}
+.tp{display:flex;gap:6px;margin-top:6px}.tp button{flex:1;padding:9px 0;font-size:13px;border:2px solid transparent}
+.tp button.on{border-color:var(--tx)}
+.nota{margin-top:10px;padding:8px 10px;border-radius:4px;background:#f1f3f5;border-left:4px solid var(--c,#9aa3ad);font-size:14px;word-break:break-word}
+.ic-row,.col-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ic-row button{padding:4px 0;width:36px;background:#fff;color:var(--tx);border-color:var(--bd);font-size:18px;line-height:1.3}.ic-row button.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+.col-row button{width:28px;height:28px;padding:0;border-radius:50%;border:0}.col-row button.on{outline:2px solid var(--tx);outline-offset:2px}
+.bx{position:absolute;right:4px;top:2px;background:none;border:0;color:var(--mu);padding:6px 10px;font-size:20px;line-height:1}
+.bub .row2 button{margin-top:10px}
+#ring{position:fixed;z-index:70;border:3px solid #d08a2e;border-radius:8px;pointer-events:none;box-shadow:0 0 0 4px rgba(208,138,46,.25)}
+#coach{position:fixed;left:10px;right:10px;z-index:71;background:#16222d;color:#fff;border-radius:6px;padding:12px 14px;font-size:15px;line-height:1.4;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:520px;margin:0 auto}
+#coach .cl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9fb3c8;margin-bottom:4px}
+#coach .cb{display:flex;gap:8px;margin-top:10px}#coach button{margin:0;flex:1;padding:9px}#coach button.sec{background:transparent;color:#fff;border:1px solid #5b6b7a}
+.guia{border-left:5px solid var(--pr);background:#f3f7fb}
+.guia .lbl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.guia h3{margin:2px 0 8px;font-size:19px}
+.guia p{margin:6px 0}.guia ul{margin:6px 0 10px;padding-left:20px}.guia li{margin:5px 0}
+.guia .row2 button{margin-top:6px}
+</style>
+</head>
+<body>
+<header>Mis vacaciones<small id="hs"></small></header>
+<main id="app"></main>
+<nav>
+ <button data-t="cal">Calendario</button>
+ <button data-t="ajuste">Mi estado</button>
+ <button data-t="reg">Regímenes</button>
+ <button data-t="aj">Ajustes</button>
+</nav>
+<script>
+// ---------- utilidades de fecha (dias enteros, sin problemas de zona horaria) ----------
+const DAY=86400000, MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const SEM=['L','M','X','J','V','S','D'], DSEM=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const idx=(y,m,d)=>Math.round(Date.UTC(y,m,d)/DAY);
+const hoyIdx=()=>{const n=new Date();return idx(n.getFullYear(),n.getMonth(),n.getDate())};
+const dt=i=>new Date(i*DAY);                       // usar getUTC*
+const wd=i=>(dt(i).getUTCDay()+6)%7;               // 0=lunes
+const fmt=i=>{const d=dt(i);return d.getUTCDate()+' '+MESES[d.getUTCMonth()].slice(0,3)};
+const fmtL=i=>{const d=dt(i);return d.getUTCDate()+' '+MESES[d.getUTCMonth()]+' '+d.getUTCFullYear()};
+const iso=i=>i==null?'':dt(i).toISOString().slice(0,10);
+const uidx=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);return idx(y,m-1,d)};
+const r1=x=>(Math.round(x*10)/10).toString().replace('.',',');
+
+// ---------- tipos de dia, colores y marcas ----------
+// T trabajo: genera vacaciones, no consume · I inactividad: ni genera ni consume · R descanso: no genera, consume 1 dia
+const CATS=['T','I','R'];            // tipos que se pueden poner a mano
+const CATV=['T','I','R','V'];        // tipos que se ven (V = viaje, solo automatico)
+const NOM={T:'Trabajo',I:'Inactividad',R:'Descanso',V:'Viaje'};
+const COLDEF={T:'#4a7c59',I:'#c4cad1',R:'#b4473c',V:'#dcae3c'};
+const COLANT={T:'#3f8f5f',I:'#b9c0c7',R:'#c8453f',V:'#e0b83a'};   // paleta anterior: se actualiza sola si no la habian cambiado
+const dc=x=>x.via?'V':x.cat;          // color con el que se pinta un dia
+const ICONOS=['★','♥','✚','⚑','✈','●','◆','✎','☀','♪'];
+const BORDES=['#c8453f','#d9963a','#3f8f5f','#3b78c4','#7a56b8','#c2487f','#1b232a'];
+const lum=h=>{const n=parseInt(h.slice(1),16);return (0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255))/255};
+function aplicarColores(){const st=document.documentElement.style;
+  for(const k of CATV){const c=S.colores[k];st.setProperty('--'+k,c);st.setProperty('--'+k+'t',lum(c)>0.62?'#1b232a':'#fff')}}
+
+// ---------- datos ----------
+const KEY='mis_relevos_v1';
+const vacio=()=>({
+  regs:[],
+  nid:1, anchor:null, notas:{}, manual:{}, ev:{emb:[],des:[]}});
+let S=JSON.parse(localStorage.getItem(KEY)||'null')||vacio();
+function migrar(){
+  // el regimen de ejemplo que traian versiones anteriores se quita si nadie lo ha usado
+  if(!S.anchor&&S.regs.length===1){const r=S.regs[0];if(r.nombre==='40x30'&&r.trab===40&&r.desc===30&&r.ida===1&&r.vuelta===1&&r.sem.every(x=>x===1))S.regs=[]}
+  S.notas=S.notas||{}; S.manual=S.manual||{}; S.ev=S.ev||{}; S.ev.emb=(S.ev.emb||[]).filter(e=>e&&typeof e==='object'); S.ev.des=(S.ev.des||[]).filter(e=>e&&typeof e==='object');
+  for(const k in S.notas) if(typeof S.notas[k]==='string') S.notas[k]={txt:S.notas[k],ic:'',col:''};
+  if(S.colores&&(S.colores.L||S.colores.D))S.colores={};          // formato antiguo (5 tipos): se restablece
+  if(S.colores&&Object.keys(COLANT).every(k=>!S.colores[k]||S.colores[k]===COLANT[k]))S.colores={};   // no habian personalizado nada
+  S.colores=Object.assign({},COLDEF,S.colores||{});
+  if(S.anchor){if(S.anchor.estado==='I1')S.anchor.estado='R';else if(S.anchor.estado==='I2')S.anchor.estado='N'}   // "de viaje" ya no es un estado de partida
+  for(const r of S.regs) if(!r.viaje) r.viaje='I';
+  for(const r of S.regs) if(!r.modo) r.modo=(S.anchor&&S.anchor.modo)||'inact';
+  aplicarColores();
+}
+migrar();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}
+  catch(e){if(!save.av){save.av=1;alert('Este navegador no permite guardar datos (¿pestaña privada o sin espacio?). Lo que cambies se perderá al cerrar.')}return false}};
+function toast(t){const o=document.getElementById('toast');if(o)o.remove();const e=document.createElement('div');e.id='toast';e.className='toast';e.textContent=t;
+  document.body.appendChild(e);setTimeout(()=>e.remove(),1800)}
+const reg=id=>S.regs.find(r=>r.id===id);
+
+// ---------- simulacion ----------
+const TOL=0.0005;
+// A bordo (ab): cada dia trabajado genera desc/trab dias y se desembarca cuando el saldo alcanza `desc`.
+//   Cada dia de la semana del regimen es: 1 trabajo (genera) · 0 inactividad · 2 descanso (consume 1).
+// En casa: inactividad (ida) -> descanso (consume 1 dia/dia mientras quede saldo) -> inactividad (vuelta) -> a bordo.
+// S.manual[dia] cambia el tipo de un dia concreto (solo cambia su efecto en las vacaciones; el resto se recalcula).
+// S.ev.emb / S.ev.des: dias marcados como "embarque" (primer dia a bordo) y "desembarque" (ultimo dia a bordo).
+let cache=null;
+function simular(hasta){
+  const a=S.anchor, r=a&&reg(a.reg); if(!r) return null;
+  const key=JSON.stringify([S.anchor,r,S.manual,S.ev]);
+  if(cache&&cache.key===key&&cache.hasta>=hasta) return cache.m;
+  const man=S.manual, m=new Map(), tasa=r.desc/r.trab, deuda=r.modo==='deuda';
+  // Marcas de embarque/desembarque: {x: dia, k: numero de periodo a bordo al que pertenecen (0,1,2...)}.
+  // Incluye las de Mi estado (desembarque del periodo en curso / embarque del siguiente).
+  const evE=[...(a.emb!=null?[{x:a.emb,k:a.estado==='T'?1:0}]:[]),...S.ev.emb];
+  const evD=[...(a.finT!=null?[{x:a.finT,k:0}]:[]),...S.ev.des];
+  const buscar=(l,k)=>{const e=l.find(z=>z.k===k);return e?e.x:null};
+  let saldo=a.saldo, fase=a.estado==='T'?'T':a.estado==='I1'?'I':a.estado==='I2'?'V':a.estado==='N'?'N':'R', rem=0;
+  let pcount=a.estado==='T'?0:-1, prevAb=a.estado==='T';      // periodo a bordo en curso (o ultimo)
+  let inactUsada=false;
+  const reserva=r.viaje==='R'?r.vuelta:0;   // si el viaje cuenta como descanso, los dias de viaje previos al embarque salen de las vacaciones: se reservan
+  if(fase==='N'){const E0=buscar(evE,0);if(E0!=null&&E0-a.idx<=r.vuelta){fase='V';rem=Math.max(1,E0-a.idx)}}   // sin fecha de embarque: sigue en inactividad hasta que la marques   // inactividad en casa hasta el embarque
+  if(fase==='I')rem=Math.max(1,r.ida-a.lleva);
+  if(fase==='V'){const E0=buscar(evE,pcount+1);rem=E0!=null&&E0>a.idx?E0-a.idx:Math.max(1,r.vuelta-a.lleva)}
+  for(let d=a.idx; d<=hasta; d++){
+    const f=man[d], E=fase!=='T'?buscar(evE,pcount+1):null;            // embarque marcado para el proximo periodo
+    if(E!=null&&d>=E&&fase!=='T')fase='T';                              // hoy es el dia de embarque marcado
+    else if(fase==='R'){
+      if(E!=null&&d>=E-r.vuelta){fase='V';rem=Math.max(1,E-d)}           // embarque marcado: empieza la inactividad previa
+      else if(a.inact!=null&&!inactUsada&&d>=a.inact){inactUsada=true;fase='N'}   // "desde este dia entro en inactividad" (hasta el proximo embarque)
+      else if(saldo-reserva<1-TOL&&!(deuda&&E!=null)){                               // vacaciones agotadas
+        if(E!=null&&E-d>r.vuelta)fase='N';                                   // inactividad en casa hasta los dias de viaje previos
+        else{fase='V';rem=(E!=null&&E>d)?E-d:r.vuelta}}
+    }else if(fase==='N'&&E!=null&&d>=E-r.vuelta){fase='V';rem=Math.max(1,E-d)}
+    if(fase==='T'&&!prevAb)pcount++;
+    let cat,k,ab=false,via=false;
+    if(fase==='T'){ab=true;const v=r.sem[wd(d)];cat=v===2?'R':v?'T':'I'}
+    else if(fase==='I'){cat=r.viaje;via=true;k='I1';if(--rem<=0)fase='R'}
+    else if(fase==='R'){cat='R'}
+    else if(fase==='N'){cat='I'}                                      // inactividad en casa: ni genera ni consume
+    else {cat=r.viaje;via=true;k='I2';if(--rem<=0)fase='T'}
+    // efecto en vacaciones segun el tipo del dia (el cambio manual manda sobre el automatico), estes donde estes:
+    //   trabajo: suma desc/trab · descanso: consume 1 · inactividad: nada
+    const c=f==='V'?r.viaje:(f||cat); if(f)via=(f==='V');   // a mano: viaje cuenta segun el regimen
+    if(c==='R')saldo-=1; else if(c==='T')saldo+=tasa;                   // en modo deuda el saldo puede quedar negativo
+    if(ab){
+      const D=buscar(evD,pcount), fin=D!=null?d>=D:saldo+TOL>=r.desc;   // desembarque marcado manda sobre el calculo
+      if(fin){fase='I';rem=r.ida}
+    }
+    prevAb=ab;
+    m.set(d,{cat:c,via,saldo,k,ab,pn:ab?pcount:pcount+1});
+  }
+  // dias anteriores al ajuste (solo el estado actual)
+  for(let k=1;k<=a.lleva;k++){
+    const d=a.idx-k; let cat;
+    if(a.estado==='T'){const v=r.sem[wd(d)];cat=v===2?'R':v?'T':'I'}
+    else if(a.estado==='I1'||a.estado==='I2') cat=r.viaje;
+    else cat=(a.lleva-k)<r.ida?r.viaje:'R';
+    m.set(d,{cat,via:a.estado!=='T'&&cat===r.viaje&&(a.estado!=='R'||(a.lleva-k)<r.ida),saldo:null,ab:a.estado==='T',pn:0,k:undefined});
+  }
+  cache={key,hasta,m};
+  return m;
+}
+
+// ---------- vistas ----------
+let guia=S.anchor?0:1;                     // guia de primer uso: solo si aun no hay datos
+let vista='mes', tab=S.anchor?'cal':'reg', mes=null, sel=null, edReg=null, CM=null, ed=null;
+const $=s=>document.querySelector(s), app=$('#app');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cerrarBub=()=>{const b=document.getElementById('bub');if(b)b.remove()};
+
+function render(){
+  cerrarBub();
+  const hs=document.getElementById('hs');if(hs)hs.textContent=DSEM[wd(hoyIdx())]+' '+fmtL(hoyIdx());
+  if(!S.anchor&&tab==='cal') tab='ajuste';
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  ({cal:vCal,ajuste:vAjuste,reg:vReg,aj:vAjustes})[tab]();
+  coach();
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;edReg=null;sel=null;render()});
+// cerrar el globito al tocar fuera (fase de captura: se ejecuta antes de que un boton re-pinte la pantalla)
+document.addEventListener('click',e=>{const b=document.getElementById('bub');if(!b)return;
+  if(b.contains(e.target)||e.target.closest('.d[data-d]'))return;
+  sel=null;cerrarBub();document.querySelectorAll('.d.sel').forEach(x=>x.classList.remove('sel'))},true);
+
+const marcado=d=>S.manual[d]!=null||S.ev.emb.some(e=>e.x===d)||S.ev.des.some(e=>e.x===d);   // dia cambiado a mano
+const evsDia=(m,d)=>{const x=m.get(d),o=[];if(!x||!x.ab)return o;
+  const p=m.get(d-1),n=m.get(d+1);
+  if(p&&!p.ab)o.push('emb'); if(n&&!n.ab)o.push('des'); return o};
+
+function vCal(){
+  const hoy=hoyIdx(); if(mes===null){const d=dt(hoy);mes=d.getUTCFullYear()*12+d.getUTCMonth()}
+  const y=Math.floor(mes/12), mo=mes%12, ini=idx(y,mo,1), n=idx(y,mo+1,1)-ini, off=wd(ini);
+  const fin=Math.max(idx(y,mo+13,1),hoy+400);
+  const m=simular(fin), a=S.anchor, r=reg(a.reg);
+  if(!r){tab='ajuste';return render()}
+  CM=m;
+  const h=m.get(hoy), nman=Object.keys(S.manual).length+S.ev.emb.length+S.ev.des.length;
+  let html=`<div class="card hoy-b" style="--c:${h?`var(--${dc(h)})`:'var(--bd)'}"><div class="lbl">Hoy · ${esc(r.nombre)}</div>
+   <div class="est">${h?NOM[dc(h)]:'Sin datos'}</div>
+   <div class="mu">Vacaciones: <b style="color:${h&&h.saldo<0?'var(--bad)':'var(--tx)'}">${h&&h.saldo!=null?r1(h.saldo):'—'}</b> días${h&&h.saldo<0?' (debes días de trabajo)':''}</div></div>`;
+  const ym=k=>[Math.floor(k/12),k%12];
+  const titulo=vista==='sem'?(()=>{const [y0,m0]=ym(mes),[y1,m1]=ym(mes+5);return MESES[m0].slice(0,3)+(y0!==y1?' '+y0:'')+' – '+MESES[m1].slice(0,3)+' '+y1})():MESES[mo]+' '+y;
+  html+=`<div class="card"><div class="seg vtog"><button data-vv="mes" class="${vista==='mes'?'on':''}">Mes</button><button data-vv="sem" class="${vista==='sem'?'on':''}">6 meses</button></div>
+   <div class="cal-h"><button class="sec" id="pm">‹</button><b>${titulo}</b><button class="sec" id="nm">›</button></div>`;
+  if(vista==='sem'){
+    html+='<div class="six">'+[0,1,2,3,4,5].map(j=>{const [yy,mm]=ym(mes+j),i0=idx(yy,mm,1),nn=idx(yy,mm+1,1)-i0,of=wd(i0);
+      let c=`<div><b>${MESES[mm]}${j&&mm===0?' '+yy:''}</b><div class="grid">${SEM.map(s=>`<div class="dw">${s}</div>`).join('')}${'<div></div>'.repeat(of)}`;
+      for(let i=0;i<nn;i++){const d=i0+i,x=m.get(d);c+=`<div class="d mini ${x?dc(x):''} ${d===hoy?'hoy':''}" data-dm="${d}">${i+1}</div>`}
+      return c+'</div></div>'}).join('');
+  }else{
+  html+=`<div class="grid">${SEM.map(s=>`<div class="dw">${s}</div>`).join('')}${'<div></div>'.repeat(off)}`;
+  for(let i=0;i<n;i++){const d=ini+i,x=m.get(d),nt=S.notas[d],ev=evsDia(m,d);
+    const evt=(ev.includes('emb')?'▲':'')+(ev.includes('des')?'▼':'');
+    html+=`<div class="d ${x?dc(x):''} ${d===hoy?'hoy':''} ${d===sel?'sel':''}" data-d="${d}" style="${nt&&nt.col?'box-shadow:inset 0 0 0 3px '+nt.col:''}">
+     <span>${i+1}</span>${nt?`<span class="mk">${nt.ic||'●'}</span>`:''}${evt?`<span class="ev">${evt}</span>`:''}${marcado(d)?'<span class="mn"></span>':''}</div>`}}
+  html+=`</div><div class="leg">${CATV.map(k=>`<span><i class="lg${k}" style="background:var(--${k})"></i>${NOM[k]}</span>`).join('')}
+   <span>▲ embarque</span><span>▼ desembarque</span></div>
+   <div class="mu" style="margin-top:8px">Toca un día para ver su detalle, cambiarlo o marcar un embarque o desembarque.</div>
+   ${nman?`<div class="reg" style="margin-top:8px"><span class="mu">${nman} ${nman===1?'cambio hecho':'cambios hechos'} a mano (punto en la esquina)</span><button class="sec sm" id="qm">Quitar cambios</button></div>`:''}</div>`;
+  // bloques proximos
+  const bl=[]; let cur=null;
+  for(let d=hoy;d<=hoy+400;d++){const x=m.get(d); if(!x)continue;
+    if(!cur||cur.mar!==x.ab){cur={mar:x.ab,ini:d,fin:d,vac:0};bl.push(cur)} cur.fin=d; if(x.cat==='R'&&!x.ab)cur.vac++}
+  html+=`<div class="card"><h2>Próximos periodos</h2>`+bl.slice(0,7).map((b,i)=>{
+    const dias=b.fin-b.ini+1, cont=(i===0?' (en curso)':'');
+    const tit=b.mar?'Embarcado':'En casa';
+    const ext=b.mar?`${dias} días`:`${dias} días · ${b.vac} de descanso`;
+    return `<div class="blk"><div class="dot" style="background:${b.mar?'var(--T)':'#6f8fb3'}"></div>
+     <div><b>${tit}${cont}</b><div class="mu">${fmt(b.ini)} → ${fmt(b.fin)} · ${ext}</div></div></div>`}).join('')+`</div>`;
+  // menu de notas: todas, con acceso al dia y boton para borrar
+  const nl=Object.keys(S.notas).map(Number).sort((a,b)=>a-b);
+  if(nl.length)html+=`<div class="card"><h2>Notas</h2>`+nl.map(d=>{const x=m.get(d),nt=S.notas[d],pas=d<hoy;
+    const dn=!pas&&x?(x.ab?'<span style="color:var(--bad);font-weight:600"> · a bordo</span>':'<span style="color:var(--ok);font-weight:600"> · en casa</span>'):'';
+    return `<div class="blk" style="${pas?'opacity:.55':''}"><div style="flex:1;min-width:0;cursor:pointer" data-go="${d}"><b>${fmtL(d)}</b>
+     <div>${nt.ic||'●'} ${esc(nt.txt||'')}</div>
+     <div class="mu">${x?NOM[dc(x)]:'Fuera de proyección'}${dn}</div></div>
+     <button class="del sm" data-dn="${d}">Borrar</button></div>`}).join('')+`</div>`;
+  app.innerHTML=guiaHtml('cal')+html;bindGuia();
+  const pas=vista==='sem'?6:1;$('#pm').onclick=()=>{mes-=pas;sel=null;render()}; $('#nm').onclick=()=>{mes+=pas;sel=null;render()};
+  app.querySelectorAll('[data-vv]').forEach(b=>b.onclick=()=>{vista=b.dataset.vv;sel=null;render()});
+  app.querySelectorAll('[data-dm]').forEach(e=>e.onclick=()=>{const d=+e.dataset.dm,dd=dt(d);vista='mes';mes=dd.getUTCFullYear()*12+dd.getUTCMonth();sel=d;ed=null;render()});
+  if(nman)$('#qm').onclick=()=>{if(!confirm('¿Quitar todos los cambios hechos a mano y volver al calendario automático?'))return;S.manual={};S.ev={emb:[],des:[]};save();cache=null;render()};
+  app.querySelectorAll('.d[data-d]').forEach(e=>e.onclick=()=>{
+    sel=+e.dataset.d;ed=null;
+    app.querySelectorAll('.d.sel').forEach(x=>x.classList.remove('sel'));e.classList.add('sel');showBubble(false)});
+  app.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{const d=+b.dataset.dn;
+    if(!confirm('¿Borrar la nota del '+fmtL(d)+'?'))return;delete S.notas[d];if(sel===d)sel=null;save();render()});
+  app.querySelectorAll('[data-go]').forEach(e=>e.onclick=()=>{const d=+e.dataset.go,dd=dt(d);
+    mes=dd.getUTCFullYear()*12+dd.getUTCMonth();sel=d;ed=null;render();
+    const c=app.querySelector(`.d[data-d="${d}"]`);if(c)c.scrollIntoView({block:'center'});showBubble(false)});
+  if(sel!==null)showBubble(false);
+}
+
+// globito junto al dia tocado: fecha, tipo, saldo, cambio de tipo y nota/marca
+function showBubble(edit){
+  cerrarBub(); if(sel===null||tab!=='cal'||!CM)return;
+  const cell=app.querySelector(`.d[data-d="${sel}"]`); if(!cell)return;
+  const d=sel, x=CM.get(d), nt=S.notas[d], ev=evsDia(CM,d), a=S.anchor;
+  const b=document.createElement('div'); b.id='bub'; b.className='bub';
+  let h=`<button class="bx" id="bc" aria-label="Cerrar">×</button><div class="bf">${DSEM[wd(d)]} ${fmtL(d)}</div>`;
+  if(x){
+    h+=`<div style="margin-top:8px"><span class="pill" style="background:var(--${dc(x)});color:var(--${dc(x)}t)">${NOM[dc(x)]}</span></div>`;
+    if(x.saldo!=null)h+=`<div class="bs ${x.saldo<0?'neg':'pos'}"><b>${r1(x.saldo)}</b><span class="mu">días de vacaciones<br>al acabar este día${x.saldo<0?'<br>(debes días de trabajo)':''}</span></div>`;
+    const ch=[];
+    if(ev.includes('emb'))ch.push('Embarque'); if(ev.includes('des'))ch.push('Último día a bordo');
+    if(a&&a.emb===d)ch.push('Embarque fijado'); if(a&&a.finT===d)ch.push('Desembarque fijado');
+    if(ch.length)h+=`<div class="chips">${ch.map(c=>`<u>${c}</u>`).join('')}</div>`;
+  }else h+=`<div class="mu" style="margin-top:8px">Sin datos para este día (anterior a tu ajuste).</div>`;
+  const editable=a&&d>=a.idx;
+  const kD=x?(x.ab?x.pn:x.pn-1):-1, kE=x?x.pn:-1;                 // periodo a bordo al que afectaria cada marca
+  const okD=!!x&&kD>=0, okE=!!x&&!(a&&a.estado==='T'&&kE===0);    // el periodo en curso al empezar no se puede "embarcar"
+  if(!edit){
+    if(editable){
+      h+=`<label>Cambiar este día a</label><div class="tp">${CATV.map(k=>`<button data-tp="${k}" class="${S.manual[d]===k?'on':''}" style="background:var(--${k});color:var(--${k}t)">${NOM[k]}</button>`).join('')}</div>`;
+      if(okE||okD)h+=`<div class="row2">${okE?'<button class="sec" data-ev="emb">Embarque este día</button>':'<span></span>'}${okD?'<button class="sec" data-ev="des">Desembarque este día</button>':'<span></span>'}</div>`;
+      if(marcado(d))h+=`<button class="full del" id="ba" style="margin-top:8px">Deshacer cambios de este día</button>`;
+    }
+    if(nt)h+=`<div class="nota" style="--c:${nt.col||'#9aa3ad'}">${nt.ic||'●'} ${esc(nt.txt||'')}</div>`;
+    h+=`<button class="full sec" id="be" style="margin-top:12px">${nt?'Editar nota o marca':'Añadir nota o marca'}</button>`;
+    if(nt)h+=`<button class="full del" id="bq" style="margin-top:8px">Borrar nota</button>`;
+  }else{
+    ed=ed||{ic:nt?nt.ic:'',col:nt?nt.col:''};
+    h+=`<label>Nota</label><input type="text" id="nt" value="${esc(nt?nt.txt||'':'')}">
+     <label>Icono en la esquina</label><div class="ic-row">${ICONOS.map(i=>`<button data-ic="${i}" class="${ed.ic===i?'on':''}">${i}</button>`).join('')}</div>
+     <label>Borde de color</label><div class="col-row">${BORDES.map(c=>`<button data-col="${c}" style="background:${c}" class="${ed.col===c?'on':''}"></button>`).join('')}</div>
+     <div class="row2"><button id="gn">Guardar</button>${nt?'<button class="del" id="qn">Quitar</button>':'<button class="sec" id="cn">Cancelar</button>'}</div>`;
+  }
+  b.innerHTML=h; document.body.appendChild(b);
+  // colocar el globito pegado a la celda (debajo, o encima si no cabe)
+  const W=Math.min(300,innerWidth-16), r=cell.getBoundingClientRect();
+  b.style.width=W+'px';
+  const left=Math.min(Math.max(8,r.left+r.width/2-W/2),innerWidth-W-8);
+  b.style.left=(left+scrollX)+'px'; b.style.setProperty('--ax',(r.left+r.width/2-left)+'px');
+  const H=b.offsetHeight, navH=70;
+  if(r.bottom+8+H>innerHeight-navH&&r.top-8-H>50){b.classList.add('up');b.style.top=(r.top+scrollY-8-H)+'px'}
+  else{b.style.top=(r.bottom+scrollY+8)+'px';
+    if(r.bottom+8+H>innerHeight-navH)window.scrollBy({top:r.bottom+8+H-(innerHeight-navH)+10,behavior:'smooth'})}
+  $('#bc').onclick=()=>{sel=null;ed=null;cerrarBub();app.querySelectorAll('.d.sel').forEach(c=>c.classList.remove('sel'))};
+  if(!edit){
+    b.querySelectorAll('[data-tp]').forEach(e=>e.onclick=()=>{S.manual[d]=e.dataset.tp;save();cache=null;render()});
+    if(editable){
+      b.querySelectorAll('[data-ev]').forEach(e=>e.onclick=()=>{const t=e.dataset.ev,k=t==='emb'?kE:kD;
+        S.ev[t]=S.ev[t].filter(z=>z.k!==k);S.ev[t].push({x:d,k});save();cache=null;render()});
+      if(marcado(d))$('#ba').onclick=()=>{delete S.manual[d];S.ev.emb=S.ev.emb.filter(z=>z.x!==d);S.ev.des=S.ev.des.filter(z=>z.x!==d);save();cache=null;render()};
+    }
+    $('#be').onclick=()=>{ed=null;showBubble(true)};
+    if(nt)$('#bq').onclick=()=>{if(!confirm('¿Borrar esta nota?'))return;delete S.notas[d];save();render()};
+    return}
+  b.querySelectorAll('[data-ic]').forEach(e=>e.onclick=()=>{ed.ic=ed.ic===e.dataset.ic?'':e.dataset.ic;b.querySelectorAll('[data-ic]').forEach(z=>z.classList.toggle('on',z.dataset.ic===ed.ic))});
+  b.querySelectorAll('[data-col]').forEach(e=>e.onclick=()=>{ed.col=ed.col===e.dataset.col?'':e.dataset.col;b.querySelectorAll('[data-col]').forEach(z=>z.classList.toggle('on',z.dataset.col===ed.col))});
+  $('#gn').onclick=()=>{const txt=$('#nt').value.trim();
+    if(!txt&&!ed.ic&&!ed.col)delete S.notas[d];else S.notas[d]={txt,ic:ed.ic,col:ed.col};
+    ed=null;save();render()};
+  if(nt)$('#qn').onclick=()=>{delete S.notas[d];ed=null;save();render()};
+  else $('#cn').onclick=()=>{ed=null;showBubble(false)};
+}
+
+// ---------- Guia de primer uso (interactiva) ----------
+// Mientras no haya datos (guia=1) un globo senala el campo real de cada pantalla y avanza paso a paso.
+const guiaHtml=()=>'';
+const bindGuia=()=>{};
+let gk='',gi=0;
+const G={
+ form:[
+  ['#nm','Ponle un nombre a tu régimen, el que tú quieras.'],
+  [()=>$('#t').closest('.row2'),'Cuántos días trabajas y cuántos descansas en cada ciclo. Cada día trabajado genera vacaciones: descanso ÷ trabajo.'],
+  ['.week','Toca cada letra para cambiar su color. Verde: trabajo, genera vacaciones. Gris: inactividad, ni genera ni gasta. Rojo: descanso, gasta 1 día. Hay que elegir los 7 días.'],
+  [()=>$('#i').closest('.row2'),'Días de viaje al desembarcar y antes de embarcar: 1 o 2. En el calendario salen en amarillo.'],
+  ['#vj','Cómo cuentan esos días de viaje: como inactividad, como trabajo o como descanso.'],
+  ['#mo','Qué pasa si se te acaban los días de descanso estando en casa.'],
+  ['#ok','Pulsa Guardar para terminar el régimen.',1]],
+ ajuste:[
+  ['#r','Elige el régimen que acabas de crear.'],
+  ['#sg1','Indica si ahora estás trabajando, descansando o en inactividad (te pasaste de vacaciones en casa). Los días de viaje se ponen solos al embarcar y desembarcar.'],
+  ['#f','El día desde el que conoces tus datos. Puede ser hoy o uno anterior.'],
+  ['#s','Cuántos días de vacaciones tenías ese día. Si no tenías, pon 0.'],
+  [()=>[...app.querySelectorAll('#wft,#wfe')].find(e=>e.style.display!=='none')||$('#sg1'),'Si sabes cuándo vas a embarcar o desembarcar, pon la fecha aquí. Si no la sabes, déjala vacía. También puedes indicar desde qué día pasas a inactividad.'],
+  ['#g','Pulsa Calcular calendario.',1]],
+ cal:[
+  ['.hoy-b','Aquí ves cómo estás hoy y cuántos días de vacaciones tienes.'],
+  ['.grid','Cada día tiene su color: verde trabajo, gris inactividad, rojo descanso, amarillo viaje. ▲ es embarque y ▼ desembarque. Cambia de mes con las flechas de arriba.'],
+  ['.d.hoy, .d[data-d]','Toca un día para ver sus vacaciones, cambiarlo (trabajo, inactividad, descanso o viaje), marcar embarque o desembarque, o añadir una nota con icono y color.'],
+  ['nav button[data-t="ajuste"]','En Mi estado puedes corregir tus datos cuando quieras. Ya puedes usar la app.',0,'Entendido']]
+};
+function coachQuita(){['coach','ring'].forEach(i=>{const e=document.getElementById(i);if(e)e.remove()})}
+function coach(){
+  coachQuita(); if(!guia)return;
+  let k=null,st=null;
+  if(tab==='reg'&&edReg)k='form';
+  else if(tab==='reg'&&!S.regs.length)st=[['#n','Un régimen es tu patrón de trabajo y descanso, por ejemplo 40 días de trabajo y 30 de descanso. Toca Nuevo régimen para crear el tuyo.',1]];
+  else if(tab==='reg')st=[['nav button[data-t="ajuste"]','Régimen creado. Ahora toca Mi estado para decirle a la app dónde estás.',1]];
+  else if(tab==='ajuste'&&!S.regs.length)st=[['nav button[data-t="reg"]','Primero hay que crear un régimen. Toca Regímenes.',1]];
+  else if(tab==='ajuste')k='ajuste';
+  else if(tab==='cal')k='cal';
+  else return;
+  st=st||G[k]; const key=k||('s'+tab+S.regs.length);
+  if(key!==gk){gk=key;gi=0}
+  const p=st[Math.min(gi,st.length-1)], ult=gi>=st.length-1;
+  let el=typeof p[0]==='function'?p[0]():document.querySelector(p[0]);
+  const c=document.createElement('div');c.id='coach';
+  c.innerHTML=`<div class="cl">Guía · paso ${Math.min(gi+1,st.length)} de ${st.length}</div><div>${p[1]}</div>
+   <div class="cb">${p[2]?'':`<button id="cn2">${p[3]||'Siguiente'}</button>`}<button class="sec" id="cx">Saltar guía</button></div>`;
+  const r=document.createElement('div');r.id='ring';
+  document.body.append(r,c);
+  $('#cx').onclick=()=>{guia=0;coachQuita()};
+  if($('#cn2'))$('#cn2').onclick=()=>{if(ult){guia=0;coachQuita()}else{gi++;coach()}};
+  const pos=()=>{
+    if(!el||!el.isConnected){r.style.display='none';c.style.bottom='80px';c.style.top='auto';return}
+    const q=el.getBoundingClientRect();
+    r.style.cssText=`left:${q.left-4}px;top:${q.top-4}px;width:${q.width+8}px;height:${q.height+8}px`;
+    const ch=c.offsetHeight;
+    if(q.top>innerHeight/2){c.style.top=Math.max(8,q.top-ch-14)+'px'}else{c.style.top=Math.min(innerHeight-ch-70,q.bottom+14)+'px'}
+    c.style.bottom='auto'};
+  if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'});
+  pos(); window.onscroll=window.onresize=pos;
+}
+
+// ---------- Mi estado ----------
+// Solo hace falta: situacion, desde que dia, vacaciones ese dia y (si se sabe) la fecha que corresponda.
+function vAjuste(){
+  if(!S.regs.length){app.innerHTML=guiaHtml('ajuste')+'<div class="hint">Primero crea tu régimen en la pestaña Regímenes.</div>';bindGuia();return}
+  const a=S.anchor||{reg:null,estado:null,idx:null,saldo:null};   // sin datos: todo en blanco
+  const hoy=hoyIdx(), m=S.anchor?simular(hoy+2):null, hx=m&&m.get(hoy);
+  let est=a.estado;
+  const btn=(k,n,on)=>`<button data-${on}="${k}">${n}</button>`;
+  app.innerHTML=guiaHtml('ajuste')+`<div class="card"><h2>Mi situación</h2>
+   <label>Régimen</label><select id="r">${a.reg==null?'<option value="">Elige tu régimen</option>':''}${S.regs.map(r=>`<option value="${r.id}" ${r.id===a.reg?'selected':''}>${esc(r.nombre)}</option>`).join('')}</select>
+   <label>Estoy</label>
+   <div class="seg" id="sg1">${[['T','Trabajando'],['R','Descansando'],['N','Inactividad']].map(([k,n])=>btn(k,n,'e')).join('')}</div>
+   <label>A partir del día</label><input type="date" id="f" value="${iso(a.idx)}">
+   <label>Días de vacaciones ese día</label><input type="number" id="s" step="0.1" value="${a.saldo==null?'':r1(a.saldo).replace(',','.')}" inputmode="decimal">
+   <div id="wft"><label>Fecha de desembarque, si la sabes</label><input type="date" id="ft" value="${iso(a.finT)}"></div>
+   <div id="wfi"><label>Paso a inactividad el día (si lo sabes)</label><input type="date" id="fi" value="${iso(a.inact)}"><div class="mu" style="margin-top:4px">Desde ese día de descanso estás en inactividad hasta que marques tu próximo embarque en el calendario.</div></div>
+   <div id="wfe"><label>Fecha de embarque, si la sabes</label><input type="date" id="fe" value="${iso(a.emb)}"></div>
+   <button class="full" id="g">Calcular calendario</button></div>
+   ${S.anchor?`<div class="card"><h2>Corregir vacaciones</h2>
+   <div class="mu">Saldo de hoy: <b>${hx&&hx.saldo!=null?r1(hx.saldo):'—'}</b> días</div>
+   <label>Días a sumar o restar</label><input type="number" id="ad" step="0.1" min="0" inputmode="decimal">
+   <div class="row2"><button class="sec" id="rs" style="margin-top:12px">Restar</button><button id="sm" style="margin-top:12px">Sumar</button></div></div>`:''}`;
+  bindGuia();
+  const pinta=()=>{
+    app.querySelectorAll('[data-e]').forEach(b=>b.classList.toggle('on',b.dataset.e===est));
+    $('#wft').style.display=est==='T'?'block':'none';                      // trabajando: se pregunta el desembarque
+    $('#wfi').style.display=est==='T'||est==='R'?'block':'none';
+    $('#wfe').style.display=est==='R'||est==='N'?'block':'none'};   // descansando o inactividad: se pregunta el embarque
+  app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{est=b.dataset.e;pinta()});
+  pinta();
+  const ajustar=signo=>{const v=Math.abs(+$('#ad').value);if(!(v>0))return alert('Escribe cuántos días.');
+    S.anchor.saldo=Math.round((S.anchor.saldo+signo*v)*10000)/10000;   // se corrige el saldo de partida
+    save();cache=null;render();toast(signo>0?'Días sumados':'Días restados')};
+  if(S.anchor){$('#sm').onclick=()=>ajustar(1);$('#rs').onclick=()=>ajustar(-1)}
+  $('#g').onclick=()=>{
+    if(!$('#r').value)return alert('Elige tu régimen.');
+    if(!est)return alert('Indica si estás trabajando, descansando o en inactividad.');
+    const f=uidx($('#f').value); if(f==null)return alert('Elige a partir de qué día.');
+    if($('#s').value.trim()===''||isNaN(+$('#s').value))return alert('Indica los días de vacaciones que tenías ese día (si no tenías, pon 0).');
+    S.anchor={reg:+$('#r').value,estado:est,lleva:0,saldo:+$('#s').value,idx:f,
+      finT:est==='T'?uidx($('#ft').value):null,emb:est==='T'?null:uidx($('#fe').value),inact:est==='N'?null:uidx($('#fi').value)};
+    if(!save())return;
+    cache=null;mes=null;sel=null;tab='cal';render();toast('Calendario calculado');
+  };
+}
+
+// ---------- Ajustes: colores, copia de seguridad y borrado ----------
+function vAjustes(){
+  app.innerHTML=`<div class="card"><h2>Colores del calendario</h2>`+
+   CATV.map(k=>`<div class="reg" style="padding:8px 0;border-top:1px solid var(--bd)"><span class="pill" style="background:var(--${k});color:var(--${k}t)">${NOM[k]}</span>
+    <input type="color" data-c="${k}" value="${S.colores[k]}" style="width:48px;height:34px;border:1px solid var(--bd);border-radius:6px;background:none;padding:2px"></div>`).join('')+
+   `<button class="full sec" id="rc">Restaurar colores</button></div>
+   <div class="card"><h2>Copia de seguridad</h2>
+   <div class="mu">Guarda una copia por si cambias de móvil.</div>
+   <button class="full sec" id="ex">Exportar mis datos</button>
+   <button class="full sec" id="im">Importar copia</button><input type="file" id="fi" accept=".json,application/json" hidden></div>
+   <div class="card"><h2>Guía de uso</h2><div class="mu">Repasa cómo funciona la app paso a paso.</div>
+   <button class="full sec" id="vg">Ver la guía</button></div>
+   <div class="card"><h2>Empezar de cero</h2><div class="mu">Borra tu situación, regímenes, notas y colores de este móvil.</div>
+   <button class="full del" id="bo">Borrar todos mis datos</button></div>`;
+  $('#vg').onclick=()=>{guia=1;gk='';tab='reg';edReg=null;render();window.scrollTo(0,0)};
+  $('#bo').onclick=()=>{if(!confirm('Se borrarán todos tus datos de este móvil y no se podrán recuperar (salvo que tengas una copia exportada). ¿Continuar?'))return;
+    try{localStorage.removeItem(KEY)}catch(e){}
+    S=vacio();migrar();cache=null;mes=null;sel=null;edReg=null;guia=1;gk='';tab='reg';render();toast('Datos borrados')};
+  app.querySelectorAll('[data-c]').forEach(i=>i.oninput=()=>{S.colores[i.dataset.c]=i.value;aplicarColores();save()});
+  $('#rc').onclick=()=>{S.colores=Object.assign({},COLDEF);aplicarColores();save();render()};
+  $('#ex').onclick=async()=>{const txt=JSON.stringify(S),nom='mis-relevos-'+iso(hoyIdx())+'.json',f=new File([txt],nom,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Copia Mis vacaciones'});return}catch(e){if(e.name==='AbortError')return}}
+    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=nom;a.click()};
+  $('#im').onclick=()=>$('#fi').click();
+  $('#fi').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());
+    if(!d.regs)throw 0;if(!confirm('Esto reemplaza los datos actuales de este móvil. ¿Continuar?'))return;
+    S=d;migrar();save();cache=null;guia=0;tab='cal';render()}catch(_){alert('El archivo no es una copia válida.')}};
+}
+
+// ---------- Regimenes ----------
+function vReg(){
+  if(edReg){return formReg()}
+  app.innerHTML=guiaHtml('reg')+`<div class="card"><h2>Mis regímenes</h2>`+(S.regs.length?'':'<div class="mu" style="padding:4px 0">Todavía no has creado ningún régimen.</div>')+S.regs.map(r=>`
+   <div class="reg" style="padding:8px 0;border-top:1px solid var(--bd)"><div><b>${esc(r.nombre)}</b>
+   <div class="mu">${r.trab} trabajo · ${r.desc} descanso · ${r.sem.filter(x=>x===1).length}/7 días de trabajo por semana</div></div>
+   <button class="sec sm" data-e="${r.id}">Editar</button></div>`).join('')+
+   `<button class="full" id="n">Nuevo régimen</button></div>`;
+  bindGuia();
+  app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{edReg=JSON.parse(JSON.stringify(reg(+b.dataset.e)));render()});
+  $('#n').onclick=()=>{edReg={id:0,nombre:'',trab:null,desc:null,sem:[null,null,null,null,null,null,null],ida:null,vuelta:null,viaje:null,modo:null};render()};
+}
+function formReg(){
+  const e=edReg;
+  app.innerHTML=guiaHtml('regform')+`<div class="card"><h2>${e.id?'Editar':'Nuevo'} régimen</h2>
+   <label>Nombre</label><input type="text" id="nm" value="${esc(e.nombre)}">
+   <div class="row2"><div><label>Días de trabajo</label><input type="number" id="t" min="1" value="${e.trab==null?'':e.trab}"></div>
+   <div><label>Días de descanso</label><input type="number" id="d" min="1" value="${e.desc==null?'':e.desc}"></div></div>
+   <div class="mu" id="tx" style="margin-top:4px"></div>
+   <label>Días de la semana a bordo (toca para cambiar)</label>
+   <div class="week">${SEM.map((s,i)=>`<button data-w="${i}" class="s${e.sem[i]==null?'n':e.sem[i]}">${s}</button>`).join('')}</div>
+   <div class="mu" style="margin-top:8px"><b style="color:var(--T)">Verde</b> trabajo: genera vacaciones, no consume.<br>
+   <b style="color:#7b848d">Gris</b> inactividad: no genera ni consume.<br>
+   <b style="color:var(--R)">Rojo</b> descanso: no genera, consume 1 día.</div>
+   <div class="row2"><div><label>Días de viaje al desembarcar</label><select id="i"><option value="">Elige</option><option value="1">1 día</option><option value="2">2 días</option></select></div>
+   <div><label>Días de viaje antes de embarcar</label><select id="v"><option value="">Elige</option><option value="1">1 día</option><option value="2">2 días</option></select></div></div>
+   <label>Los días de viaje cuentan como</label>
+   <select id="vj"><option value="">Elige</option><option value="I">Inactividad: no genera ni consume</option><option value="T">Trabajo: genera vacaciones</option><option value="R">Descanso: consume 1 día</option></select>
+   <label>Si se acaban los días de descanso en casa</label>
+   <select id="mo"><option value="">Elige</option><option value="inact">Paso a inactividad y embarco</option><option value="deuda">Sigo en casa y debo días de trabajo</option></select>
+   <button class="full" id="ok">Guardar</button>
+   <button class="full sec" id="ca">Cancelar</button>
+   ${e.id?'<button class="full del" id="rm">Eliminar régimen</button>':''}</div>`;
+  bindGuia();
+  $('#i').value=e.ida||'';$('#v').value=e.vuelta||'';$('#mo').value=e.modo||'';$('#vj').value=e.viaje||'';
+  const tx=()=>{const t=+$('#t').value,d=+$('#d').value;$('#tx').textContent=t>0?`Cada día trabajado genera ${r1(d/t)} días de vacaciones.`:''};
+  $('#t').oninput=$('#d').oninput=tx;tx();
+  // ciclo: verde (1) -> gris (0) -> rojo (2) -> verde
+  app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const i=+b.dataset.w;const cur=e.sem[i],nx=cur==null?1:{1:0,0:2,2:1}[cur];
+    e.sem[i]=nx;b.className='s'+nx});
+  $('#ca').onclick=()=>{edReg=null;render()};
+  $('#ok').onclick=()=>{
+    e.nombre=$('#nm').value.trim();e.trab=Math.round(+$('#t').value);e.desc=Math.round(+$('#d').value);
+    e.ida=+$('#i').value||null;e.vuelta=+$('#v').value||null;e.modo=$('#mo').value||null;e.viaje=$('#vj').value||null;
+    if(!e.nombre)return alert('Pon un nombre.');
+    if(!(e.trab>0&&e.desc>0))return alert('Indica los días de trabajo y de descanso.');
+    if(e.sem.some(x=>x==null))return alert('Toca cada día de la semana para elegir si es trabajo, inactividad o descanso.');
+    if(!e.sem.some(x=>x===1))return alert('Marca al menos un día en verde (de trabajo).');
+    if(!e.ida||!e.vuelta)return alert('Elige los días de viaje al desembarcar y antes de embarcar.');
+    if(!e.viaje)return alert('Elige cómo cuentan los días de viaje: inactividad, trabajo o descanso.');
+    if(!e.modo)return alert('Elige qué pasa si se acaban los días de descanso en casa.');
+    if(e.id){S.regs[S.regs.findIndex(r=>r.id===e.id)]=e}else{e.id=S.nid++;S.regs.push(e)}
+    if(!save())return;cache=null;edReg=null;render();toast('Régimen guardado');
+  };
+  if(e.id)$('#rm').onclick=()=>{
+    if(S.anchor&&S.anchor.reg===e.id)return alert('Es el régimen que estás usando. Cambia primero tu régimen en Mi estado.');
+    if(!confirm('¿Eliminar este régimen?'))return;
+    S.regs=S.regs.filter(r=>r.id!==e.id);save();edReg=null;render();
+  };
+}
+
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+render();
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
