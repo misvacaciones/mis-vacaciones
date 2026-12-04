@@ -51,6 +51,8 @@ nav button.on{color:var(--tx);box-shadow:inset 0 3px 0 var(--pr)}
 .d{aspect-ratio:1/1.08;border-radius:3px;display:flex;flex-direction:column;justify-content:space-between;padding:4px 5px;
  font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;background:#e4e8ec;color:#98a2ad;position:relative;overflow:hidden;line-height:1.1}
 .d.T{background:var(--T);color:var(--Tt)}.d.I{background:var(--I);color:var(--It);background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.4) 0 2px,transparent 2px 7px)}.d.R{background:var(--R);color:var(--Rt)}.d.V{background:var(--V);color:var(--Vt);background-image:radial-gradient(rgba(22,34,45,.28) 1px,transparent 1.3px);background-size:6px 6px}
+.d.vedit{outline:2px dashed var(--tx);outline-offset:-2px}
+.d .vc{position:absolute;left:4px;top:2px;font-size:9px;font-weight:700;background:rgba(255,255,255,.82);color:var(--tx);border-radius:2px;padding:0 3px;line-height:1.3}
 .d .mk{position:absolute;right:4px;top:2px;font-size:12px;line-height:1}
 .d .ev{position:absolute;left:4px;bottom:2px;font-size:8px;opacity:.85}
 .d .mn{position:absolute;right:4px;bottom:4px;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.75}
@@ -143,11 +145,15 @@ const KEY='mis_relevos_v1';
 const vacio=()=>({
   regs:[],
   nid:1, anchor:null, notas:{}, manual:{}, ev:{emb:[],des:[]}});
-let S=JSON.parse(localStorage.getItem(KEY)||'null')||vacio();
+let S;try{S=JSON.parse(localStorage.getItem(KEY)||'null')||vacio()}catch(e){S=vacio()}
 function migrar(){
+  // datos importados o antiguos mal formados: se descartan en vez de romper el calculo
+  S.regs=(S.regs||[]).filter(r=>r&&typeof r==='object'&&typeof r.trab==='number'&&r.trab>0&&typeof r.desc==='number'&&r.desc>0&&Array.isArray(r.sem)&&r.sem.length===7&&r.sem.every(v=>v===0||v===1||v===2));
   // el regimen de ejemplo que traian versiones anteriores se quita si nadie lo ha usado
   if(!S.anchor&&S.regs.length===1){const r=S.regs[0];if(r.nombre==='40x30'&&r.trab===40&&r.desc===30&&r.ida===1&&r.vuelta===1&&r.sem.every(x=>x===1))S.regs=[]}
   S.notas=S.notas||{}; S.manual=S.manual||{}; S.ev=S.ev||{}; S.ev.emb=(S.ev.emb||[]).filter(e=>e&&typeof e==='object'); S.ev.des=(S.ev.des||[]).filter(e=>e&&typeof e==='object');
+  const MANV=new Set(['T','I','R','V','VT','VI','VR']);
+  for(const k in S.manual) if(!MANV.has(S.manual[k])) delete S.manual[k];
   for(const k in S.notas) if(typeof S.notas[k]==='string') S.notas[k]={txt:S.notas[k],ic:'',col:''};
   if(S.colores&&(S.colores.L||S.colores.D))S.colores={};          // formato antiguo (5 tipos): se restablece
   if(S.colores&&COLANT.some(p=>Object.keys(p).every(k=>!S.colores[k]||S.colores[k]===p[k])))S.colores={};   // no habian personalizado nada
@@ -200,22 +206,26 @@ function simular(hasta){
         else{fase='V';rem=(E!=null&&E>d)?E-d:r.vuelta}}
     }else if(fase==='N'&&E!=null&&d>=E-r.vuelta){fase='V';rem=Math.max(1,E-d)}
     if(fase==='T'&&!prevAb)pcount++;
+    const natN=fase==='N';   // inactividad indefinida (sin fecha de embarque marcada), haya o no cambio a mano ese dia
     let cat,k,ab=false,via=false;
     if(fase==='T'){ab=true;const v=r.sem[wd(d)];cat=v===2?'R':v?'T':'I'}
     else if(fase==='I'){cat=r.viaje;via=true;k='I1';if(--rem<=0)fase='R'}
     else if(fase==='R'){cat='R'}
     else if(fase==='N'){cat='I'}                                      // inactividad en casa: ni genera ni consume
     else {cat=r.viaje;via=true;k='I2';if(--rem<=0)fase='T'}
+    const tv=via;   // es un dia de viaje automatico (segun el regimen), haya o no cambio a mano
     // efecto en vacaciones segun el tipo del dia (el cambio manual manda sobre el automatico), estes donde estes:
     //   trabajo: suma desc/trab · descanso: consume 1 · inactividad: nada
-    const c=f==='V'?r.viaje:(f||cat); if(f)via=(f==='V');   // a mano: viaje cuenta segun el regimen
+    //   a mano en un dia de viaje: V = segun el regimen · VT/VI/VR = este viaje en concreto cuenta como trabajo/inactividad/descanso (sigue viendose como viaje)
+    let c=cat; via=tv;
+    if(f){if(f==='V'){c=r.viaje;via=true} else if(f.length===2&&f[0]==='V'){c=f[1];via=true} else {c=f;via=false}}
     if(c==='R')saldo-=1; else if(c==='T')saldo+=tasa;                   // en modo deuda el saldo puede quedar negativo
     if(ab){
       const D=buscar(evD,pcount), fin=D!=null?d>=D:saldo+TOL>=r.desc;   // desembarque marcado manda sobre el calculo
       if(fin){fase='I';rem=r.ida}
     }
     prevAb=ab;
-    m.set(d,{cat:c,via,saldo,k,ab,pn:ab?pcount:pcount+1});
+    m.set(d,{cat:c,via,tv,natN,saldo,k,ab,pn:ab?pcount:pcount+1});
   }
   // dias anteriores al ajuste (solo el estado actual)
   for(let k=1;k<=a.lleva;k++){
@@ -266,6 +276,9 @@ function vCal(){
   let html=`<div class="card hoy-b" style="--c:${h?`var(--${dc(h)})`:'var(--bd)'}"><div class="lbl">Hoy · ${esc(r.nombre)}</div>
    <div class="est">${h?NOM[dc(h)]:'Sin datos'}</div>
    <div class="mu">Vacaciones: <b style="color:${h&&h.saldo<0?'var(--bad)':'var(--tx)'}">${h&&h.saldo!=null?r1(h.saldo):'—'}</b> días${h&&h.saldo<0?' (debes días de trabajo)':''}</div></div>`;
+  if(h&&h.natN)   // inactividad indefinida (fase N): no hay fecha de embarque marcada
+    html+=`<div class="hint">Estás en inactividad indefinida: seguirás así hasta que marques una fecha de embarque (tócala en el calendario, en un día futuro, y elige "Embarque este día", o indícala en Mi estado).
+     <button class="sec sm" id="hev" style="margin-top:8px">Ir a Mi estado</button></div>`;
   const ym=k=>[Math.floor(k/12),k%12];
   const titulo=vista==='sem'?(()=>{const [y0,m0]=ym(mes),[y1,m1]=ym(mes+5);return MESES[m0].slice(0,3)+(y0!==y1?' '+y0:'')+' – '+MESES[m1].slice(0,3)+' '+y1})():MESES[mo]+' '+y;
   html+=`<div class="card"><div class="seg vtog"><button data-vv="mes" class="${vista==='mes'?'on':''}">Mes</button><button data-vv="sem" class="${vista==='sem'?'on':''}">6 meses</button></div>
@@ -279,10 +292,12 @@ function vCal(){
   html+=`<div class="grid">${SEM.map(s=>`<div class="dw">${s}</div>`).join('')}${'<div></div>'.repeat(off)}`;
   for(let i=0;i<n;i++){const d=ini+i,x=m.get(d),nt=S.notas[d],ev=evsDia(m,d);
     const evt=(ev.includes('emb')?'▲':'')+(ev.includes('des')?'▼':'');
-    html+=`<div class="d ${x?dc(x):''} ${d===hoy?'hoy':''} ${d===sel?'sel':''}" data-d="${d}" style="${nt&&nt.col?'box-shadow:inset 0 0 0 3px '+nt.col:''}">
-     <span>${i+1}</span>${nt?`<span class="mk">${nt.ic||'●'}</span>`:''}${evt?`<span class="ev">${evt}</span>`:''}${marcado(d)?'<span class="mn"></span>':''}</div>`}}
+    const vt=x&&x.tv&&S.manual[d]&&S.manual[d].length===2&&S.manual[d][0]==='V'?S.manual[d][1]:'';   // viaje con cuenta distinta a la del regimen
+    html+=`<div class="d ${x?dc(x):''} ${d===hoy?'hoy':''} ${d===sel?'sel':''} ${vt?'vedit':''}" data-d="${d}" style="${nt&&nt.col?'box-shadow:inset 0 0 0 3px '+nt.col:''}">
+     <span>${i+1}</span>${vt?`<span class="vc">${vt}</span>`:''}${nt?`<span class="mk">${nt.ic||'●'}</span>`:''}${evt?`<span class="ev">${evt}</span>`:''}${marcado(d)?'<span class="mn"></span>':''}</div>`}}
   html+=`</div><div class="leg">${CATV.map(k=>`<span><i class="lg${k}" style="background:var(--${k})"></i>${NOM[k]}</span>`).join('')}
-   <span>▲ embarque</span><span>▼ desembarque</span></div>
+   <span>▲ embarque</span><span>▼ desembarque</span>
+   <span><i style="background:transparent;outline:2px dashed var(--tx);outline-offset:-2px"></i>viaje con cuenta distinta</span></div>
    <div class="mu" style="margin-top:8px">Toca un día para ver su detalle, cambiarlo o marcar un embarque o desembarque.</div>
    ${nman?`<div class="reg" style="margin-top:8px"><span class="mu">${nman} ${nman===1?'cambio hecho':'cambios hechos'} a mano (punto en la esquina)</span><button class="sec sm" id="qm">Quitar cambios</button></div>`:''}</div>`;
   // bloques proximos
@@ -304,6 +319,7 @@ function vCal(){
      <div class="mu">${x?NOM[dc(x)]:'Fuera de proyección'}${dn}</div></div>
      <button class="del sm" data-dn="${d}">Borrar</button></div>`}).join('')+`</div>`;
   app.innerHTML=guiaHtml('cal')+html;bindGuia();
+  if($('#hev'))$('#hev').onclick=()=>{tab='ajuste';render()};
   const pas=vista==='sem'?6:1;$('#pm').onclick=()=>{mes-=pas;sel=null;render()}; $('#nm').onclick=()=>{mes+=pas;sel=null;render()};
   app.querySelectorAll('[data-vv]').forEach(b=>b.onclick=()=>{vista=b.dataset.vv;sel=null;render()});
   app.querySelectorAll('[data-dm]').forEach(e=>e.onclick=()=>{const d=+e.dataset.dm,dd=dt(d);vista='mes';mes=dd.getUTCFullYear()*12+dd.getUTCMonth();sel=d;ed=null;render()});
@@ -327,7 +343,7 @@ function showBubble(edit){
   const b=document.createElement('div'); b.id='bub'; b.className='bub';
   let h=`<button class="bx" id="bc" aria-label="Cerrar">×</button><div class="bf">${DSEM[wd(d)]} ${fmtL(d)}</div>`;
   if(x){
-    h+=`<div style="margin-top:8px"><span class="pill" style="background:var(--${dc(x)});color:var(--${dc(x)}t)">${NOM[dc(x)]}</span></div>`;
+    h+=`<div style="margin-top:8px"><span class="pill" style="background:var(--${dc(x)});color:var(--${dc(x)}t)">${NOM[dc(x)]}</span>${x.via?`<span class="mu" style="margin-left:6px">cuenta como ${NOM[x.cat]}</span>`:''}</div>`;
     if(x.saldo!=null)h+=`<div class="bs ${x.saldo<0?'neg':'pos'}"><b>${r1(x.saldo)}</b><span class="mu">días de vacaciones<br>al acabar este día${x.saldo<0?'<br>(debes días de trabajo)':''}</span></div>`;
     const ch=[];
     if(ev.includes('emb'))ch.push('Embarque'); if(ev.includes('des'))ch.push('Último día a bordo');
@@ -336,10 +352,17 @@ function showBubble(edit){
   }else h+=`<div class="mu" style="margin-top:8px">Sin datos para este día (anterior a tu ajuste).</div>`;
   const editable=a&&d>=a.idx;
   const kD=x?(x.ab?x.pn:x.pn-1):-1, kE=x?x.pn:-1;                 // periodo a bordo al que afectaria cada marca
-  const okD=!!x&&kD>=0, okE=!!x&&!(a&&a.estado==='T'&&kE===0);    // el periodo en curso al empezar no se puede "embarcar"
+  const okD=!!x&&kD>=0, okE=!!x&&!x.ab;    // "Embarque este dia" solo tiene efecto en un dia en el que aun no estas a bordo
   if(!edit){
     if(editable){
-      h+=`<label>Cambiar este día a</label><div class="tp">${CATV.map(k=>`<button data-tp="${k}" class="${S.manual[d]===k?'on':''}" style="background:var(--${k});color:var(--${k}t)">${NOM[k]}</button>`).join('')}</div>`;
+      if(x&&x.tv){                 // dia de viaje automatico: cambiar solo como cuenta ESTE dia, sin tocar los demas ni el regimen
+        const ov=S.manual[d],curTipo=ov&&ov.length===2&&ov[0]==='V'?ov[1]:null;
+        h+=`<label>Este día de viaje cuenta como</label><div class="tp">
+         <button data-vt="" class="${curTipo===null?'on':''}" style="background:var(--V);color:var(--Vt)">Según régimen</button>
+         ${CATS.map(k=>`<button data-vt="${k}" class="${curTipo===k?'on':''}" style="background:var(--${k});color:var(--${k}t)">${NOM[k]}</button>`).join('')}</div>`;
+      }else{
+        h+=`<label>Cambiar este día a</label><div class="tp">${CATV.map(k=>`<button data-tp="${k}" class="${S.manual[d]===k?'on':''}" style="background:var(--${k});color:var(--${k}t)">${NOM[k]}</button>`).join('')}</div>`;
+      }
       if(okE||okD)h+=`<div class="row2">${okE?'<button class="sec" data-ev="emb">Embarque este día</button>':'<span></span>'}${okD?'<button class="sec" data-ev="des">Desembarque este día</button>':'<span></span>'}</div>`;
       if(marcado(d))h+=`<button class="full del" id="ba" style="margin-top:8px">Deshacer cambios de este día</button>`;
     }
@@ -366,6 +389,7 @@ function showBubble(edit){
   $('#bc').onclick=()=>{sel=null;ed=null;cerrarBub();app.querySelectorAll('.d.sel').forEach(c=>c.classList.remove('sel'))};
   if(!edit){
     b.querySelectorAll('[data-tp]').forEach(e=>e.onclick=()=>{S.manual[d]=e.dataset.tp;save();cache=null;render()});
+    b.querySelectorAll('[data-vt]').forEach(e=>e.onclick=()=>{const v=e.dataset.vt;if(v)S.manual[d]='V'+v;else delete S.manual[d];save();cache=null;render()});
     if(editable){
       b.querySelectorAll('[data-ev]').forEach(e=>e.onclick=()=>{const t=e.dataset.ev,k=t==='emb'?kE:kD;
         S.ev[t]=S.ev[t].filter(z=>z.k!==k);S.ev[t].push({x:d,k});save();cache=null;render()});
@@ -474,6 +498,12 @@ function vAjuste(){
     $('#wfe').style.display=est==='R'||est==='N'?'block':'none'};   // descansando o inactividad: se pregunta el embarque
   app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{est=b.dataset.e;pinta()});
   pinta();
+  // si cambias de regimen, se mira el saldo de ese dia con el regimen actual y se rellena solo (se puede corregir a mano)
+  const autoSaldo=()=>{
+    if(!S.anchor)return; const rv=$('#r').value; if(!rv||+rv===S.anchor.reg)return;
+    const f=uidx($('#f').value); if(f==null||f<S.anchor.idx)return;
+    const mm=simular(f),xx=mm&&mm.get(f); if(xx&&xx.saldo!=null)$('#s').value=r1(xx.saldo)};
+  $('#r').onchange=autoSaldo; $('#f').onchange=autoSaldo;
   const ajustar=signo=>{const v=Math.abs(num($('#ad').value));if(!(v>0))return alert('Escribe cuántos días (se admiten decimales con coma o con punto).');
     S.anchor.saldo=Math.round((S.anchor.saldo+signo*v)*10000)/10000;   // se corrige el saldo de partida
     save();cache=null;render();toast(signo>0?'Días sumados':'Días restados')};
@@ -483,8 +513,16 @@ function vAjuste(){
     if(!est)return alert('Indica si estás trabajando, descansando o en inactividad.');
     const f=uidx($('#f').value); if(f==null)return alert('Elige a partir de qué día.');
     if(isNaN(num($('#s').value)))return alert('Indica los días de vacaciones que tenías ese día (si no tenías, pon 0; si debes días, en negativo). Puedes usar coma o punto para los decimales.');
-    S.anchor={reg:+$('#r').value,estado:est,lleva:0,saldo:num($('#s').value),idx:f,
+    const rid=+$('#r').value, regAnt=S.anchor&&S.anchor.reg!==rid?reg(S.anchor.reg):null;
+    S.anchor={reg:rid,estado:est,lleva:0,saldo:num($('#s').value),idx:f,
       finT:est==='T'?uidx($('#ft').value):null,emb:est==='T'?null:uidx($('#fe').value),inact:est==='N'?null:uidx($('#fi').value)};
+    // los cambios a mano de dias anteriores a este ajuste ya no se simulan; las marcas de embarque/desembarque eran relativas al ajuste anterior y ya no tienen sentido
+    for(const k in S.manual) if(+k<f) delete S.manual[k];
+    S.ev={emb:[],des:[]};
+    if(regAnt){   // cambio de regimen: queda marcado en el calendario como una nota en el dia del cambio
+      const txt='Cambio de régimen: '+regAnt.nombre+' → '+reg(rid).nombre;
+      S.notas[f]=S.notas[f]?{txt:S.notas[f].txt+' · '+txt,ic:S.notas[f].ic||'⇄',col:S.notas[f].col}:{txt,ic:'⇄',col:''};
+    }
     if(!save())return;
     cache=null;mes=null;sel=null;tab='cal';render();toast('Calendario calculado');
   };
@@ -497,9 +535,12 @@ function vAjustes(){
     <input type="color" data-c="${k}" value="${S.colores[k]}" style="width:48px;height:34px;border:1px solid var(--bd);border-radius:6px;background:none;padding:2px"></div>`).join('')+
    `<button class="full sec" id="rc">Restaurar colores</button></div>
    <div class="card"><h2>Copia de seguridad</h2>
-   <div class="mu">Guarda una copia por si cambias de móvil.</div>
+   <div class="mu">Todo lo que guardas aquí (tu régimen, tu situación, tus notas y colores) se queda solo en este móvil. Si lo pierdes, se estropea, o borras la app por error, lo perderías para siempre. Por eso conviene hacer una copia de vez en cuando, y sobre todo antes de cambiar de móvil.</div>
    <button class="full sec" id="ex">Exportar mis datos</button>
-   <button class="full sec" id="im">Importar copia</button><input type="file" id="fi" accept=".json,application/json" hidden></div>
+   <div class="mu" style="margin-top:6px">Crea un archivo con una copia de todo lo de la app. Guárdalo donde no se borre: envíatelo por correo o WhatsApp, o súbelo a Google Drive, por ejemplo.</div>
+   <button class="full sec" id="im">Importar copia</button>
+   <div class="mu" style="margin-top:6px">Elige un archivo de copia (el de este móvil o el que te guardaste de otro) para recuperar tus datos. Ojo: sustituye por completo lo que tengas ahora en la app.</div>
+   <input type="file" id="fi" accept=".json,application/json" hidden></div>
    <div class="card"><h2>Guía de uso</h2><div class="mu">Repasa cómo funciona la app paso a paso.</div>
    <button class="full sec" id="vg">Ver la guía</button></div>
    <div class="card"><h2>Empezar de cero</h2><div class="mu">Borra tu situación, regímenes, notas y colores de este móvil.</div>
@@ -516,7 +557,8 @@ function vAjustes(){
   $('#im').onclick=()=>$('#fi').click();
   $('#fi').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());
     if(!d.regs)throw 0;if(!confirm('Esto reemplaza los datos actuales de este móvil. ¿Continuar?'))return;
-    S=d;migrar();save();cache=null;guia=0;tab='cal';render()}catch(_){alert('El archivo no es una copia válida.')}};
+    const prev=S;S=d;try{migrar()}catch(err){S=prev;throw err}
+    save();cache=null;mes=null;sel=null;edReg=null;guia=0;tab='cal';render()}catch(_){alert('El archivo no es una copia válida.')}};
 }
 
 // ---------- Regimenes ----------

@@ -1,4 +1,4 @@
-const C='relevos-v36',F=['./','index.html','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png'];
+const C='relevos-v39',F=['./','index.html','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png'];
 // Instalar: guarda una copia fresca (sin pasar por la cache del navegador) y se activa al momento.
 self.addEventListener('install',e=>{self.skipWaiting();
   e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))))});
